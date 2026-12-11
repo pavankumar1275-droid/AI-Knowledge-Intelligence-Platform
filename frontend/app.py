@@ -24,7 +24,10 @@ st.set_page_config(
 
 load_dotenv()
 
-API_URL = "http://127.0.0.1:8002"
+API_URL = os.getenv(
+    "API_URL",
+    "http://127.0.0.1:8002"
+).rstrip("/")
 APP_VERSION = "3.2.0"
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
 GOOGLE_COMPONENT_DIR = os.path.join(
