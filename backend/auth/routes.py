@@ -1,6 +1,7 @@
 import os
 import secrets
 import jwt
+import logging  # ADD THIS
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -20,6 +21,13 @@ from backend.auth.security import (
     JWT_ALGORITHM
 )
 
+# ADD THIS LINE HERE
+logger = logging.getLogger(__name__)
+
+
+# ==========================================
+# ROUTER CONFIGURATION
+# ==========================================
 
 # ==========================================
 # ROUTER CONFIGURATION
@@ -96,7 +104,6 @@ def create_login_response(user: User):
 # ==========================================
 # REGISTER USER
 # ==========================================
-
 @router.post(
     "/register",
     status_code=status.HTTP_201_CREATED
@@ -106,36 +113,51 @@ def register_user(
     db: Session = Depends(get_db)
 ):
 
-    email = normalize_email(str(request.email))
+    try:
+        email = normalize_email(str(request.email))
 
-    existing_user = db.query(User).filter(
-        User.email == email
-    ).first()
+        existing_user = db.query(User).filter(
+            User.email == email
+        ).first()
 
-    if existing_user:
-        raise HTTPException(
-            status_code=409,
-            detail="Email already registered."
+        if existing_user:
+            raise HTTPException(
+                status_code=409,
+                detail="Email already registered."
+            )
+
+        new_user = User(
+            full_name=request.full_name.strip(),
+            email=email,
+            hashed_password=hash_password(request.password),
+            role="user",
+            is_active=True
         )
 
-    new_user = User(
-        full_name=request.full_name.strip(),
-        email=email,
-        hashed_password=hash_password(request.password),
-        role="user",
-        is_active=True
-    )
+        db.add(new_user)
+        db.commit()
+        db.refresh(new_user)
 
-    db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
+        return {
+            "message": "User registered successfully.",
+            "user_id": new_user.id,
+            "email": new_user.email
+        }
 
-    return {
-        "message": "User registered successfully.",
-        "user_id": new_user.id,
-        "email": new_user.email
-    }
+    except HTTPException:
+        raise
 
+    except Exception:
+        db.rollback()
+
+        logger.exception(
+            "USER REGISTRATION FAILED"
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail="Registration failed. Check server logs."
+        )
 
 # ==========================================
 # EMAIL AND PASSWORD LOGIN
