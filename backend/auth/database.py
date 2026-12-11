@@ -12,9 +12,21 @@ BASE_DIR = os.path.dirname(
     os.path.dirname(os.path.abspath(__file__))
 )
 
-DATA_DIR = os.path.join(
-    BASE_DIR, "data", "auth"
-)
+if os.getenv("VERCEL") == "1":
+
+    DATA_DIR = os.path.join(
+        "/tmp",
+        "ai_knowledge_platform",
+        "auth"
+    )
+
+else:
+
+    DATA_DIR = os.path.join(
+        BASE_DIR,
+        "data",
+        "auth"
+    )
 
 os.makedirs(DATA_DIR, exist_ok=True)
 
@@ -34,7 +46,9 @@ DATABASE_URL = (
 
 engine = create_engine(
     DATABASE_URL,
-    connect_args={"check_same_thread": False}
+    connect_args={
+        "check_same_thread": False
+    }
 )
 
 
