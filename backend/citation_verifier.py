@@ -359,7 +359,6 @@ def clean_claim(sentence):
 # ============================================================
 # 6. RAG 2.5 - SENTENCE COMPLETENESS
 # ============================================================
-
 def is_complete_claim(sentence):
 
     if not sentence:
@@ -369,16 +368,13 @@ def is_complete_claim(sentence):
 
     words = sentence.split()
 
-    if len(words) < 7:
+    # Require at least four words.
+    if len(tokenize(sentence)) < 4:
         return False
 
-       # Reject incomplete sentence endings.
-    if not re.search(r'[.!?]["\')\]]*$', sentence):
-        return False
+    lower_sentence = sentence.lower().strip()
 
     # Reject incomplete sentence openings.
-    lower_sentence = sentence.lower()
-
     if lower_sentence.startswith(INCOMPLETE_STARTERS):
         return False
 
@@ -392,15 +388,47 @@ def is_complete_claim(sentence):
     if final_word in DANGLING_ENDINGS:
         return False
 
-    # Require a likely factual statement.
-    if not any(
-        word.lower().strip(".,;:!?") in FACTUAL_INDICATORS
+    # Accept structured factual statements.
+    # Example: Education: B.Tech in Computer Science.
+    if ":" in sentence:
+
+        label, value = sentence.split(":", 1)
+
+        if (
+            label.strip()
+            and len(tokenize(value)) >= 2
+        ):
+            return True
+
+    # Accept sentences with factual indicators.
+    if any(
+        word.lower().strip(".,;:!?")
+        in FACTUAL_INDICATORS
         for word in words
     ):
-        return False
+        return True
 
-    return True
+    # Accept common factual verbs.
+    factual_verbs = {
+        "is", "are", "was", "were",
+        "has", "have", "had",
+        "completed", "studied",
+        "earned", "received",
+        "participated", "worked",
+        "developed", "created",
+        "holds", "uses", "knows",
+        "includes", "contains",
+        "graduated", "certified"
+    }
 
+    if any(
+        word.lower().strip(".,;:!?")
+        in factual_verbs
+        for word in words
+    ):
+        return True
+
+    return False
 
 # ============================================================
 # 7. RAG 2.5 - INTELLIGENT CLAIM EXTRACTION
