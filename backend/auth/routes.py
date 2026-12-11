@@ -37,7 +37,29 @@ router = APIRouter(
     prefix="/auth",
     tags=["Authentication"]
 )
+from sqlalchemy import text
 
+
+@router.get("/debug-db")
+def debug_database(db: Session = Depends(get_db)):
+    try:
+        db.execute(text("SELECT 1"))
+        db.query(User).count()
+
+        return {
+            "status": "success",
+            "database": "connected",
+            "users_table": "available"
+        }
+
+    except Exception as error:
+        logger.exception("DATABASE DIAGNOSTIC FAILED")
+
+        return {
+            "status": "failed",
+            "error_type": type(error).__name__,
+            "error": str(error)
+        }
 bearer_scheme = HTTPBearer()
 
 
