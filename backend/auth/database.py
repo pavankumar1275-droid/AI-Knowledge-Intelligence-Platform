@@ -1,3 +1,4 @@
+
 import os
 
 from sqlalchemy import create_engine
@@ -5,22 +6,41 @@ from sqlalchemy.orm import sessionmaker, declarative_base
 
 
 # ==========================================
-# 1. DATABASE DIRECTORY
+# 1. DATABASE CONFIGURATION
 # ==========================================
 
-BASE_DIR = os.path.dirname(
-    os.path.dirname(os.path.abspath(__file__))
-)
+DATABASE_URL = os.getenv("DATABASE_URL")
 
-if os.getenv("VERCEL") == "1":
+# Use PostgreSQL on Vercel.
+# Use SQLite locally if DATABASE_URL is not configured.
 
-    DATA_DIR = os.path.join(
-        "/tmp",
-        "ai_knowledge_platform",
-        "auth"
+if DATABASE_URL:
+
+    # SQLAlchemy expects postgresql://
+    # Normalize Neon connection strings if needed.
+    DATABASE_URL = DATABASE_URL.replace(
+        "postgres://",
+        "postgresql://",
+        1
+    )
+
+    DATABASE_URL = DATABASE_URL.replace(
+        "postgresql://",
+        "postgresql+psycopg://",
+        1
+    ) if DATABASE_URL.startswith("postgresql://") else DATABASE_URL
+
+    engine = create_engine(
+        DATABASE_URL,
+        pool_pre_ping=True,
+        pool_recycle=300,
     )
 
 else:
+
+    BASE_DIR = os.path.dirname(
+        os.path.dirname(os.path.abspath(__file__))
+    )
 
     DATA_DIR = os.path.join(
         BASE_DIR,
@@ -28,32 +48,20 @@ else:
         "auth"
     )
 
-os.makedirs(DATA_DIR, exist_ok=True)
+    os.makedirs(DATA_DIR, exist_ok=True)
+
+    SQLITE_URL = f"sqlite:///{os.path.join(DATA_DIR, 'users.db')}"
+
+    engine = create_engine(
+        SQLITE_URL,
+        connect_args={
+            "check_same_thread": False
+        }
+    )
 
 
 # ==========================================
-# 2. DATABASE LOCATION
-# ==========================================
-
-DATABASE_URL = (
-    f"sqlite:///{os.path.join(DATA_DIR, 'users.db')}"
-)
-
-
-# ==========================================
-# 3. DATABASE ENGINE
-# ==========================================
-
-engine = create_engine(
-    DATABASE_URL,
-    connect_args={
-        "check_same_thread": False
-    }
-)
-
-
-# ==========================================
-# 4. DATABASE SESSION
+# 2. DATABASE SESSION
 # ==========================================
 
 SessionLocal = sessionmaker(
@@ -64,14 +72,14 @@ SessionLocal = sessionmaker(
 
 
 # ==========================================
-# 5. DATABASE BASE MODEL
+# 3. DATABASE BASE MODEL
 # ==========================================
 
 Base = declarative_base()
 
 
 # ==========================================
-# 6. DATABASE CONNECTION
+# 4. DATABASE CONNECTION
 # ==========================================
 
 def get_db():
