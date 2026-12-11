@@ -1,0 +1,49 @@
+# Python environment
+.venv/
+venv/
+
+# Python cache
+_pycache_/
+*.py[cod]
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Uploaded documents and local data
+data/*
+!data/.gitkeep
+
+# Testing cache
+.pytest_cache/
+.coverage
+
+# IDE settings
+.vscode/
+
+# Streamlit secrets
+.streamlit/secrets.toml
+# Local project backups
+backup_*/
+
+# Generated files
+*.log
+*.tmp
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Backend backup files
+backend/citation_verifier_backup*.py
+
+# Old frontend versions
+frontend/app_backup*.py
+frontend/app_old.py
+

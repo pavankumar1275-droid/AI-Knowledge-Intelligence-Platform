@@ -1,0 +1,117 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: transparent;
+            font-family: Arial, sans-serif;
+        }
+
+        #google-button {
+            display: flex;
+            justify-content: center;
+            width: 100%;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="google-button"></div>
+
+    <script>
+        let latestArgs = null;
+        let componentReady = false;
+        let buttonRendered = false;
+
+        function sendStreamlitMessage(type, extra) {
+            window.parent.postMessage(
+                Object.assign({
+                    isStreamlitMessage: true,
+                    type: type
+                }, extra || {}),
+                "*"
+            );
+        }
+
+        function renderGoogleButton() {
+            if (!componentReady || !latestArgs || !latestArgs.client_id) {
+                return;
+            }
+
+            if (!window.google || !window.google.accounts ||
+                !window.google.accounts.id) {
+                window.setTimeout(renderGoogleButton, 150);
+                return;
+            }
+
+            const target = document.getElementById("google-button");
+
+            if (!target || buttonRendered) return;
+
+            target.innerHTML = "";
+
+            window.google.accounts.id.initialize({
+                client_id: latestArgs.client_id,
+
+                callback: function(response) {
+                    if (response && response.credential) {
+                        sendStreamlitMessage(
+                            "streamlit:setComponentValue",
+                            {
+                                value: response.credential,
+                                dataType: "json"
+                            }
+                        );
+                    }
+                }
+            });
+
+            window.google.accounts.id.renderButton(target, {
+                type: "standard",
+                theme: "outline",
+                size: "large",
+                text: "continue_with",
+                shape: "rectangular",
+                width: 300,
+                logo_alignment: "left"
+            });
+
+            buttonRendered = true;
+
+            sendStreamlitMessage(
+                "streamlit:setFrameHeight",
+                { height: 58 }
+            );
+        }
+
+        window.addEventListener("message", function(event) {
+            if (event.data &&
+                event.data.type === "streamlit:render") {
+
+                latestArgs = event.data.args || {};
+                buttonRendered = false;
+
+                renderGoogleButton();
+            }
+        });
+
+        sendStreamlitMessage(
+            "streamlit:componentReady",
+            { apiVersion: 1 }
+        );
+
+        componentReady = true;
+
+        window.setTimeout(renderGoogleButton, 0);
+    </script>
+
+</body>
+</html>
