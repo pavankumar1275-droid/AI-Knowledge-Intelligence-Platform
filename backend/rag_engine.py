@@ -1,16 +1,18 @@
+
 import re
 import math
 from collections import defaultdict
 
 from backend.embeddings import generate_embeddings
-from backend.document_processor import vector_store
+from backend.document_processor import get_vector_store
 from backend.answer_generator import generate_answer
 from backend.reranker import rerank_chunks
 from backend.citation_verifier import verify_answer
 
-# ==========================================
+
+# ============================================================
 # 1. DETECT COMPARISON QUESTIONS
-# ==========================================
+# ============================================================
 
 def is_comparison_question(question):
 
@@ -33,15 +35,12 @@ def is_comparison_question(question):
 
     question = f" {question.lower()} "
 
-    return any(
-        word in question
-        for word in comparison_words
-    )
+    return any(word in question for word in comparison_words)
 
 
-# ==========================================
+# ============================================================
 # 2. TOKENIZE TEXT
-# ==========================================
+# ============================================================
 
 def tokenize(text):
 
@@ -51,16 +50,19 @@ def tokenize(text):
     )
 
 
-# ==========================================
+# ============================================================
 # 3. KEYWORD SEARCH
-# ==========================================
+# ============================================================
 
 def keyword_search(question, user_id, top_k=20):
 
     if user_id is None:
-        raise ValueError(
-            "Authenticated user ID is required."
-        )
+        raise ValueError("Authenticated user ID is required.")
+
+    if top_k <= 0:
+        return []
+
+    store = get_vector_store()
 
     query_terms = set(tokenize(question))
 
@@ -69,9 +71,11 @@ def keyword_search(question, user_id, top_k=20):
 
     documents = []
 
-    for index, text in enumerate(vector_store.text_chunks):
+    for index, text in enumerate(store.text_chunks):
 
-        if vector_store.document_user_ids[index] != int(user_id):
+        owner_id = store.document_user_ids[index]
+
+        if owner_id is None or int(owner_id) != int(user_id):
             continue
 
         tokens = tokenize(text)
@@ -80,7 +84,6 @@ def keyword_search(question, user_id, top_k=20):
             continue
 
         token_set = set(tokens)
-
         matched_terms = query_terms.intersection(token_set)
 
         if not matched_terms:
@@ -93,15 +96,13 @@ def keyword_search(question, user_id, top_k=20):
             for term in matched_terms
         )
 
-        score = coverage + (
-            0.1 * math.log1p(frequency)
-        )
+        score = coverage + (0.1 * math.log1p(frequency))
 
         documents.append({
             "text": text,
-            "document_name": vector_store.document_names[index],
+            "document_name": store.document_names[index],
             "user_id": int(user_id),
-            "page_number": vector_store.page_numbers[index],
+            "page_number": store.page_numbers[index],
             "keyword_score": score
         })
 
@@ -113,31 +114,32 @@ def keyword_search(question, user_id, top_k=20):
     return documents[:top_k]
 
 
-# ==========================================
+# ============================================================
 # 4. SEMANTIC SEARCH
-# ==========================================
+# ============================================================
 
 def semantic_search(question, user_id, top_k=20):
 
     if user_id is None:
-        raise ValueError(
-            "Authenticated user ID is required."
-        )
+        raise ValueError("Authenticated user ID is required.")
 
-    question_embedding = generate_embeddings(
-        [question]
-    )[0]
+    if top_k <= 0:
+        return []
 
-    return vector_store.search_with_metadata(
+    store = get_vector_store()
+
+    question_embedding = generate_embeddings([question])[0]
+
+    return store.search_with_metadata(
         query_embedding=question_embedding,
         top_k=top_k,
         user_id=user_id
     )
 
 
-# ==========================================
+# ============================================================
 # 5. RECIPROCAL RANK FUSION
-# ==========================================
+# ============================================================
 
 def reciprocal_rank_fusion(
     semantic_results,
@@ -148,10 +150,7 @@ def reciprocal_rank_fusion(
     combined = {}
 
     # Semantic ranking
-    for rank, chunk in enumerate(
-        semantic_results,
-        start=1
-    ):
+    for rank, chunk in enumerate(semantic_results, start=1):
 
         key = (
             chunk["document_name"],
@@ -168,15 +167,10 @@ def reciprocal_rank_fusion(
                 "fusion_score": 0.0
             }
 
-        combined[key]["semantic_score"] = (
-            1.0 / (k + rank)
-        )
+        combined[key]["semantic_score"] = 1.0 / (k + rank)
 
     # Keyword ranking
-    for rank, chunk in enumerate(
-        keyword_results,
-        start=1
-    ):
+    for rank, chunk in enumerate(keyword_results, start=1):
 
         key = (
             chunk["document_name"],
@@ -193,9 +187,7 @@ def reciprocal_rank_fusion(
                 "fusion_score": 0.0
             }
 
-        combined[key]["keyword_rank_score"] = (
-            1.0 / (k + rank)
-        )
+        combined[key]["keyword_rank_score"] = 1.0 / (k + rank)
 
     # Combine rankings
     for chunk in combined.values():
@@ -212,14 +204,16 @@ def reciprocal_rank_fusion(
     )
 
 
-# ==========================================
+# ============================================================
 # 6. BALANCE RESULTS ACROSS DOCUMENTS
-# ==========================================
+# ============================================================
 
 def balance_document_chunks(chunks, limit):
 
-    documents = defaultdict(list)
+    if limit <= 0:
+        return []
 
+    documents = defaultdict(list)
     seen_chunks = set()
 
     for chunk in chunks:
@@ -229,10 +223,7 @@ def balance_document_chunks(chunks, limit):
             "Unknown document"
         )
 
-        chunk_text = chunk.get(
-            "text",
-            ""
-        ).strip()
+        chunk_text = chunk.get("text", "").strip()
 
         if not chunk_text:
             continue
@@ -247,11 +238,9 @@ def balance_document_chunks(chunks, limit):
             continue
 
         seen_chunks.add(key)
-
         documents[document_name].append(chunk)
 
     selected_chunks = []
-
     document_names = list(documents.keys())
 
     max_chunks = max(
@@ -268,9 +257,7 @@ def balance_document_chunks(chunks, limit):
 
             if index < len(document_chunks):
 
-                selected_chunks.append(
-                    document_chunks[index]
-                )
+                selected_chunks.append(document_chunks[index])
 
                 if len(selected_chunks) >= limit:
                     return selected_chunks
@@ -278,9 +265,9 @@ def balance_document_chunks(chunks, limit):
     return selected_chunks
 
 
-# ==========================================
+# ============================================================
 # 7. ADVANCED HYBRID RETRIEVAL
-# ==========================================
+# ============================================================
 
 def retrieve_relevant_chunks(
     question,
@@ -289,27 +276,16 @@ def retrieve_relevant_chunks(
 ):
 
     if user_id is None:
-        raise ValueError(
-            "Authenticated user ID is required."
-        )
+        raise ValueError("Authenticated user ID is required.")
 
     if top_k < 1:
-        raise ValueError(
-            "top_k must be at least 1."
-        )
+        raise ValueError("top_k must be at least 1.")
 
     comparison = is_comparison_question(question)
 
-    result_limit = (
-        max(top_k, 8)
-        if comparison
-        else top_k
-    )
+    result_limit = max(top_k, 8) if comparison else top_k
 
-    candidate_limit = max(
-        result_limit * 10,
-        50
-    )
+    candidate_limit = max(result_limit * 10, 50)
 
     # STEP 1: Semantic search
     semantic_results = semantic_search(
@@ -356,18 +332,15 @@ def retrieve_relevant_chunks(
     return relevant_chunks
 
 
-# ==========================================
+# ============================================================
 # 8. BUILD PAGE-AWARE DOCUMENT CONTEXT
-# ==========================================
+# ============================================================
 
 def build_document_context(relevant_chunks):
 
     context_parts = []
 
-    for index, chunk in enumerate(
-        relevant_chunks,
-        start=1
-    ):
+    for index, chunk in enumerate(relevant_chunks, start=1):
 
         document_name = chunk.get(
             "document_name",
@@ -378,9 +351,7 @@ def build_document_context(relevant_chunks):
 
         if page_number is not None:
 
-            page_info = (
-                f"PAGE NUMBER: {page_number}"
-            )
+            page_info = f"PAGE NUMBER: {page_number}"
 
         else:
 
@@ -405,9 +376,9 @@ CONTENT:
     return "\n\n".join(context_parts)
 
 
-# ==========================================
+# ============================================================
 # 9. IDENTIFY SOURCE DOCUMENTS
-# ==========================================
+# ============================================================
 
 def identify_source_documents(relevant_chunks):
 
@@ -417,14 +388,13 @@ def identify_source_documents(relevant_chunks):
     })
 
 
-# ==========================================
+# ============================================================
 # 10. IDENTIFY SOURCE PAGES
-# ==========================================
+# ============================================================
 
 def identify_source_pages(relevant_chunks):
 
     source_pages = []
-
     seen_pages = set()
 
     for chunk in relevant_chunks:
@@ -447,15 +417,14 @@ def identify_source_pages(relevant_chunks):
         if page_key not in seen_pages:
 
             seen_pages.add(page_key)
-
             source_pages.append(page_reference)
 
     return source_pages
 
 
-# ==========================================
+# ============================================================
 # 11. CITATION VERIFICATION
-# ==========================================
+# ============================================================
 
 def evaluate_citations(
     answer,
@@ -494,9 +463,9 @@ def evaluate_citations(
     return verification
 
 
-# ==========================================
+# ============================================================
 # 12. ANSWER QUESTION
-# ==========================================
+# ============================================================
 
 def answer_question(
     question,
@@ -507,17 +476,18 @@ def answer_question(
 ):
 
     if user_id is None:
-        raise ValueError(
-            "Authenticated user ID is required."
-        )
+        raise ValueError("Authenticated user ID is required.")
+
+    if mode not in ("document", "ai"):
+        raise ValueError("Mode must be 'document' or 'ai'.")
+
+    if top_k < 1:
+        raise ValueError("top_k must be at least 1.")
 
     if conversation_history is None:
         conversation_history = []
 
-    # ======================================
     # RETRIEVE PREVIOUS USER QUESTIONS
-    # ======================================
-
     previous_questions = [
         message["content"]
         for message in conversation_history
@@ -529,20 +499,14 @@ def answer_question(
         previous_questions + [question]
     )
 
-    # ======================================
     # RETRIEVE RELEVANT CHUNKS
-    # ======================================
-
     relevant_chunks = retrieve_relevant_chunks(
         question=retrieval_question,
         user_id=user_id,
         top_k=top_k
     )
 
-    # ======================================
     # HANDLE MISSING INFORMATION
-    # ======================================
-
     if not relevant_chunks:
 
         answer = (
@@ -578,18 +542,10 @@ def answer_question(
             )
         }
 
-    # ======================================
     # BUILD DOCUMENT CONTEXT
-    # ======================================
+    context = build_document_context(relevant_chunks)
 
-    context = build_document_context(
-        relevant_chunks
-    )
-
-    # ======================================
     # GENERATE GEMINI ANSWER
-    # ======================================
-
     answer = generate_answer(
         question=question,
         context=context,
@@ -597,36 +553,20 @@ def answer_question(
         conversation_history=conversation_history
     )
 
-    # ======================================
     # IDENTIFY SOURCE DOCUMENTS
-    # ======================================
+    source_documents = identify_source_documents(relevant_chunks)
 
-    source_documents = identify_source_documents(
-        relevant_chunks
-    )
-
-    # ======================================
     # IDENTIFY SOURCE PAGES
-    # ======================================
+    source_pages = identify_source_pages(relevant_chunks)
 
-    source_pages = identify_source_pages(
-        relevant_chunks
-    )
-
-    # ======================================
     # VERIFY ANSWER CLAIMS
-    # ======================================
-
     citation_verification = evaluate_citations(
         answer=answer,
         relevant_chunks=relevant_chunks,
         mode=mode
     )
 
-    # ======================================
     # FINAL RESPONSE
-    # ======================================
-
     return {
         "question": question,
         "mode": mode,

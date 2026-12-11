@@ -1,86 +1,114 @@
+
 from fastapi import FastAPI, UploadFile, File, HTTPException, Depends
 from pydantic import BaseModel
 from typing import Literal
 
-# ==========================================
-# EXISTING PROJECT MODULES
-# ==========================================
+# ============================================================
+# 1. PROJECT MODULES
+# ============================================================
 
-from backend.document_processor import process_pdf, vector_store
+from backend.document_processor import (
+    process_pdf,
+    get_vector_store
+)
+
 from backend.rag_engine import answer_question
 from backend.conversation_memory import conversation_memory
 from backend.analytics_store import analytics_store
 
-# ==========================================
-# AUTHENTICATION MODULES
-# ==========================================
+# ============================================================
+# 2. AUTHENTICATION MODULES
+# ============================================================
 
 from backend.auth.database import Base, engine
 from backend.auth import models
 from backend.auth.routes import router as auth_router, get_current_user
 from backend.auth.models import User
 
-
-# ==========================================
-# DATABASE INITIALIZATION
-# ==========================================
+# ============================================================
+# 3. DATABASE INITIALIZATION
+# ============================================================
 
 Base.metadata.create_all(bind=engine)
 
-
-# ==========================================
-# FASTAPI CONFIGURATION
-# ==========================================
+# ============================================================
+# 4. FASTAPI CONFIGURATION
+# ============================================================
 
 app = FastAPI(
     title="AI Knowledge Intelligence Platform",
-    description="An AI-powered document intelligence system",
-    version="2.7.0"
+    description=(
+        "An AI-powered document intelligence platform "
+        "with authentication, hybrid RAG, citation verification, "
+        "conversation memory and analytics."
+    ),
+    version="2.8.0"
 )
 
-
-# ==========================================
-# AUTHENTICATION ROUTER
-# ==========================================
+# ============================================================
+# 5. AUTHENTICATION ROUTER
+# ============================================================
 
 app.include_router(auth_router)
 
-
-# ==========================================
-# QUESTION REQUEST MODEL
-# ==========================================
+# ============================================================
+# 6. QUESTION REQUEST MODEL
+# ============================================================
 
 class QuestionRequest(BaseModel):
+
     question: str
+
     mode: Literal["document", "ai"] = "document"
+
     conversation_id: str = "default"
 
 
-# ==========================================
-# HOME
-# ==========================================
+# ============================================================
+# 7. HOME
+# ============================================================
 
 @app.get("/")
 def home():
+
     return {
         "message": "Welcome to AI Knowledge Intelligence Platform",
         "status": "Running successfully",
-        "version": "2.7.0"
+        "version": "2.8.0",
+        "features": [
+            "JWT Authentication",
+            "PDF Document Processing",
+            "Hybrid RAG Retrieval",
+            "Semantic Search",
+            "Keyword Search",
+            "Reciprocal Rank Fusion",
+            "Cross-Encoder Reranking",
+            "Page-Aware Retrieval",
+            "Citation Verification",
+            "Conversation Memory",
+            "Analytics",
+            "Lazy Vector Store Initialization"
+        ]
     }
 
 
-# ==========================================
-# HEALTH CHECK
-# ==========================================
+# ============================================================
+# 8. HEALTH CHECK
+# ============================================================
 
 @app.get("/health")
 def health_check():
-    return {"status": "healthy"}
+
+    return {
+        "status": "healthy",
+        "service": "AI Knowledge Intelligence Platform",
+        "version": "2.8.0"
+    }
 
 
-# ==========================================
-# UPLOAD PDF - USER SPECIFIC
-# ==========================================
+# ============================================================
+# 9. UPLOAD PDF - USER SPECIFIC
+# ============================================================
 
 @app.post("/upload-pdf")
 async def upload_pdf(
@@ -92,6 +120,7 @@ async def upload_pdf(
     uploaded_files = files or ([file] if file else [])
 
     if not uploaded_files:
+
         raise HTTPException(
             status_code=400,
             detail="Please upload at least one PDF file."
@@ -105,6 +134,7 @@ async def upload_pdf(
             not uploaded_file.filename
             or not uploaded_file.filename.lower().endswith(".pdf")
         ):
+
             raise HTTPException(
                 status_code=400,
                 detail="Only PDF files are allowed."
@@ -112,10 +142,21 @@ async def upload_pdf(
 
         file_content = await uploaded_file.read()
 
+        if not file_content:
+
+            raise HTTPException(
+                status_code=400,
+                detail=f"{uploaded_file.filename} is empty."
+            )
+
         if len(file_content) > 10 * 1024 * 1024:
+
             raise HTTPException(
                 status_code=413,
-                detail=f"{uploaded_file.filename} exceeds the 10 MB limit."
+                detail=(
+                    f"{uploaded_file.filename} "
+                    "exceeds the 10 MB limit."
+                )
             )
 
         try:
@@ -145,6 +186,10 @@ async def upload_pdf(
                 detail=f"PDF processing failed: {str(error)}"
             )
 
+        finally:
+
+            await uploaded_file.close()
+
     return {
         "message": "PDF upload processing completed.",
         "uploaded_by": current_user.email,
@@ -154,9 +199,9 @@ async def upload_pdf(
     }
 
 
-# ==========================================
-# GET DOCUMENTS - USER SPECIFIC
-# ==========================================
+# ============================================================
+# 10. GET DOCUMENTS - USER SPECIFIC
+# ============================================================
 
 @app.get("/documents")
 def get_documents(
@@ -165,7 +210,9 @@ def get_documents(
 
     try:
 
-        documents = vector_store.list_documents(
+        store = get_vector_store()
+
+        documents = store.list_documents(
             user_id=current_user.id
         )
 
@@ -183,9 +230,9 @@ def get_documents(
         )
 
 
-# ==========================================
-# DELETE DOCUMENT - USER SPECIFIC
-# ==========================================
+# ============================================================
+# 11. DELETE DOCUMENT - USER SPECIFIC
+# ============================================================
 
 @app.delete("/documents/{document_name}")
 def delete_document(
@@ -195,7 +242,9 @@ def delete_document(
 
     try:
 
-        result = vector_store.delete_document(
+        store = get_vector_store()
+
+        result = store.delete_document(
             document_name=document_name,
             user_id=current_user.id
         )
@@ -222,9 +271,9 @@ def delete_document(
         )
 
 
-# ==========================================
-# ASK QUESTION - USER SPECIFIC
-# ==========================================
+# ============================================================
+# 12. ASK QUESTION - USER SPECIFIC
+# ============================================================
 
 @app.post("/ask")
 def ask_question(
@@ -283,9 +332,9 @@ def ask_question(
         )
 
 
-# ==========================================
-# GET CONVERSATION - USER SPECIFIC
-# ==========================================
+# ============================================================
+# 13. GET CONVERSATION - USER SPECIFIC
+# ============================================================
 
 @app.get("/conversations/{conversation_id}")
 def get_conversation(
@@ -308,9 +357,9 @@ def get_conversation(
     }
 
 
-# ==========================================
-# CLEAR CONVERSATION - USER SPECIFIC
-# ==========================================
+# ============================================================
+# 14. CLEAR CONVERSATION - USER SPECIFIC
+# ============================================================
 
 @app.delete("/conversations/{conversation_id}")
 def clear_conversation(
@@ -327,9 +376,9 @@ def clear_conversation(
     )
 
 
-# ==========================================
-# ANALYTICS - AUTHENTICATED
-# ==========================================
+# ============================================================
+# 15. ANALYTICS - AUTHENTICATED
+# ============================================================
 
 @app.get("/analytics")
 def get_analytics(
