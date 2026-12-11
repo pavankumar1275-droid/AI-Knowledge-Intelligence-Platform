@@ -9,17 +9,26 @@ class AnalyticsStore:
 
     def __init__(self):
 
-        # Find the main project directory
         project_dir = os.path.dirname(
             os.path.dirname(os.path.abspath(__file__))
         )
 
-        # Create analytics storage directory
-        self.storage_dir = os.path.join(
-            project_dir,
-            "data",
-            "analytics"
-        )
+        # Use writable temporary storage on Vercel.
+        if os.getenv("VERCEL") == "1":
+
+            self.storage_dir = os.path.join(
+                "/tmp",
+                "ai_knowledge_platform",
+                "analytics"
+            )
+
+        else:
+
+            self.storage_dir = os.path.join(
+                project_dir,
+                "data",
+                "analytics"
+            )
 
         os.makedirs(self.storage_dir, exist_ok=True)
 
@@ -45,7 +54,12 @@ class AnalyticsStore:
 
             try:
 
-                with open(self.file_path, "r", encoding="utf-8") as file:
+                with open(
+                    self.file_path,
+                    "r",
+                    encoding="utf-8"
+                ) as file:
+
                     self.data = json.load(file)
 
             except (json.JSONDecodeError, OSError):
@@ -56,10 +70,14 @@ class AnalyticsStore:
                     "deletions": []
                 }
 
-    # Save analytics permanently
+    # Save analytics
     def save(self):
 
-        with open(self.file_path, "w", encoding="utf-8") as file:
+        with open(
+            self.file_path,
+            "w",
+            encoding="utf-8"
+        ) as file:
 
             json.dump(
                 self.data,
@@ -113,11 +131,13 @@ class AnalyticsStore:
             questions = self.data["questions"]
 
             ai_questions = sum(
-                1 for q in questions if q["mode"] == "ai"
+                1 for q in questions
+                if q["mode"] == "ai"
             )
 
             document_questions = sum(
-                1 for q in questions if q["mode"] == "document"
+                1 for q in questions
+                if q["mode"] == "document"
             )
 
             daily_activity = Counter()
@@ -132,7 +152,9 @@ class AnalyticsStore:
 
             for question in questions:
 
-                for document in question.get("source_documents", []):
+                for document in question.get(
+                    "source_documents", []
+                ):
 
                     document_usage[document] += 1
 
@@ -142,8 +164,12 @@ class AnalyticsStore:
                 "document_questions": document_questions,
                 "total_uploads": len(self.data["uploads"]),
                 "total_deletions": len(self.data["deletions"]),
-                "daily_activity": dict(sorted(daily_activity.items())),
-                "popular_documents": dict(document_usage.most_common(10))
+                "daily_activity": dict(
+                    sorted(daily_activity.items())
+                ),
+                "popular_documents": dict(
+                    document_usage.most_common(10)
+                )
             }
 
 
