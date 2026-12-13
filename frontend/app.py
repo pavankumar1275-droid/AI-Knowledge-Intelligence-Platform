@@ -17,7 +17,7 @@ import streamlit as st
 
 st.set_page_config(
     page_title="AI Knowledge Intelligence Platform",
-    page_icon="ÃƒÂ°Ã…Â¸Ã‚Â§Ã‚Â ",
+    page_icon="??",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -485,16 +485,16 @@ def authentication_screen():
         st.markdown(
             """
             <div class="login-hero">
-                <div class="login-brand">ÃƒÂ°Ã…Â¸Ã‚Â§Ã‚Â  &nbsp; AI KNOWLEDGE INTELLIGENCE</div>
-                <div class="login-kicker">ÃƒÂ¢Ã…â€œÃ‚Â¦ Your AI-powered knowledge workspace</div>
+                <div class="login-brand"> &nbsp; AI KNOWLEDGE INTELLIGENCE</div>
+                <div class="login-kicker"> Your AI-powered knowledge workspace</div>
                 <div class="login-headline">Discover knowledge.<br><span>Unlock intelligence.</span></div>
                 <div class="login-description">
                     Turn your documents into answers. Upload PDFs, explore information,
                     compare knowledge and get intelligent responses with AI.
                 </div>
-                <div class="login-feature">ÃƒÂ¢Ã¢â‚¬â€Ã‹â€  &nbsp; Intelligent document discovery</div>
-                <div class="login-feature">ÃƒÂ¢Ã…â€œÃ‚Â§ &nbsp; AI-powered answers with source context</div>
-                <div class="login-feature">ÃƒÂ¢Ã…â€™Ã‹Å“ &nbsp; Secure personal knowledge workspace</div>
+                <div class="login-feature"> &nbsp; Intelligent document discovery</div>
+                <div class="login-feature"> &nbsp; AI-powered answers with source context</div>
+                <div class="login-feature"> &nbsp; Secure personal knowledge workspace</div>
             </div>
             """,
             unsafe_allow_html=True,
@@ -579,7 +579,7 @@ def authentication_screen():
                 email = st.text_input("Email address", placeholder="you@example.com")
                 password = st.text_input("Password", type="password", placeholder="Enter your password")
                 login_submitted = st.form_submit_button(
-                    "Sign in  ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢",
+                    "Sign in  ",
                     type="primary",
                     use_container_width=True,
                 )
@@ -634,7 +634,7 @@ def authentication_screen():
                 )
                 confirm_password = st.text_input("Confirm password", type="password")
                 register_submitted = st.form_submit_button(
-                    "Create account  ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢",
+                    "Create account  ",
                     type="primary",
                     use_container_width=True,
                 )
@@ -665,7 +665,7 @@ def authentication_screen():
 
     st.markdown(
         '<div style="text-align:center;color:#a9c5e4;font-size:11px;padding:18px;">'
-        'Protected access Ãƒâ€šÃ‚Â· AI-powered document intelligence Ãƒâ€šÃ‚Â· Secure workspace'
+        'Protected access  AI-powered document intelligence  Secure workspace'
         '</div>',
         unsafe_allow_html=True,
     )
@@ -720,7 +720,7 @@ user = st.session_state.get("user") or {}
 
 with st.sidebar:
     st.markdown(
-        "<div style='font-size:19px;font-weight:850;color:white;'>ÃƒÂ°Ã…Â¸Ã‚Â§Ã‚Â  AI Knowledge</div>"
+        "<div style='font-size:19px;font-weight:850;color:white;'> AI Knowledge</div>"
         "<div style='font-size:10px;letter-spacing:1.5px;color:#a9d8ff;font-weight:700;'>INTELLIGENCE PLATFORM</div>",
         unsafe_allow_html=True,
     )
@@ -774,7 +774,7 @@ if page == "Dashboard":
             <div style="font-size:12px;letter-spacing:1.6px;font-weight:800;color:#a9e7ff;">
                 YOUR PERSONAL AI WORKSPACE
             </div>
-            <h1>Welcome back, {display_name} ÃƒÂ°Ã…Â¸Ã¢â‚¬ËœÃ¢â‚¬Â¹</h1>
+            <h1>Welcome back, {display_name} </h1>
             <p>Your knowledge hub is ready. Upload documents, ask questions and discover insights.</p>
         </div>
         """,
@@ -798,19 +798,19 @@ if page == "Dashboard":
         st.markdown('<div class="section-heading">Get started</div>', unsafe_allow_html=True)
         st.caption("Jump straight into the tools you use most.")
         st.button(
-            "ÃƒÂ°Ã…Â¸Ã¢â‚¬Å“Ã¢â‚¬Å¾  Manage documents",
+            "  Manage documents",
             use_container_width=True,
             on_click=set_page,
             args=("Documents",),
         )
         st.button(
-            "ÃƒÂ°Ã…Â¸Ã¢â‚¬â„¢Ã‚Â¬  Ask the AI assistant",
+            "  Ask the AI assistant",
             use_container_width=True,
             on_click=set_page,
             args=("AI Assistant",),
         )
         st.button(
-            "ÃƒÂ°Ã…Â¸Ã¢â‚¬Å“Ã…Â   View analytics",
+            "  View analytics",
             use_container_width=True,
             on_click=set_page,
             args=("Analytics",),
@@ -827,7 +827,7 @@ if page == "Dashboard":
                     f"""
                     <div style="background:white;border:1px solid #e3eaf4;border-radius:12px;
                                 padding:12px 15px;margin:8px 0;">
-                        <span style="font-size:18px;">ÃƒÂ°Ã…Â¸Ã¢â‚¬Å“Ã¢â‚¬Å¾</span>
+                        <span style="font-size:18px;"></span>
                         <span style="font-weight:650;color:#17345b;"> {doc_name}</span>
                         <div style="font-size:11px;color:#7b8ba1;margin-left:28px;">
                             {f"{chunks} text chunks" if chunks != "" else "Available in your knowledge base"}
@@ -849,9 +849,9 @@ if page == "Dashboard":
     st.markdown('<div class="section-heading">What your platform can do</div>', unsafe_allow_html=True)
     capability_cols = st.columns(3)
     capabilities = [
-        ("ÃƒÂ°Ã…Â¸Ã¢â‚¬Å“Ã…Â¡", "Understand documents", "Extract and organize information from your PDF files."),
-        ("ÃƒÂ¢Ã…â€œÃ‚Â¨", "Ask questions with AI", "Get helpful answers grounded in your uploaded documents."),
-        ("ÃƒÂ°Ã…Â¸Ã¢â‚¬Å“Ã‹â€ ", "Track your insights", "Review document activity and question analytics."),
+        ("", "Understand documents", "Extract and organize information from your PDF files."),
+        ("", "Ask questions with AI", "Get helpful answers grounded in your uploaded documents."),
+        ("", "Track your insights", "Review document activity and question analytics."),
     ]
     for col, (icon, title, description) in zip(capability_cols, capabilities):
         with col:
@@ -874,7 +874,7 @@ if page == "Dashboard":
 # ============================================================
 
 elif page == "Documents":
-    st.title("ÃƒÂ°Ã…Â¸Ã¢â‚¬Å“Ã¢â‚¬Å¾ Document Intelligence")
+    st.title(" Document Intelligence")
     st.write("Upload PDF documents to build your personal knowledge base.")
 
     uploaded_files = st.file_uploader(
@@ -887,7 +887,7 @@ elif page == "Documents":
         st.success(f"{len(uploaded_files)} PDF file(s) selected.")
         with st.expander("View selected documents"):
             for uploaded_file in uploaded_files:
-                st.write(f"ÃƒÂ°Ã…Â¸Ã¢â‚¬Å“Ã¢â‚¬Å¾ {uploaded_file.name}")
+                st.write(f" {uploaded_file.name}")
 
         if st.button("Upload and Process Documents", type="primary"):
             files_to_upload = [
@@ -922,7 +922,7 @@ elif page == "Documents":
                     st.subheader("Processing Results")
 
                     for item in result.get("results", []):
-                        st.markdown(f"**ÃƒÂ°Ã…Â¸Ã¢â‚¬Å“Ã¢â‚¬Å¾ {item.get('filename', 'Document')}**")
+                        st.markdown(f"** {item.get('filename', 'Document')}**")
                         chunks_created = item.get("chunks_created", 0)
                         if chunks_created > 0:
                             st.success(f"Successfully processed {chunks_created} chunks.")
@@ -936,11 +936,11 @@ elif page == "Documents":
                 st.error(f"Backend error: {error}")
 
     st.divider()
-    st.subheader("ÃƒÂ°Ã…Â¸Ã¢â‚¬Å“Ã…Â¡ Your Uploaded Documents")
+    st.subheader(" Your Uploaded Documents")
 
     refresh_col, count_col = st.columns([1, 3])
     with refresh_col:
-        if st.button("ÃƒÂ°Ã…Â¸Ã¢â‚¬ÂÃ¢â‚¬Å¾ Refresh Documents"):
+        if st.button(" Refresh Documents"):
             st.rerun()
     with count_col:
         st.metric("Total Documents", len(persistent_documents))
@@ -955,19 +955,19 @@ elif page == "Documents":
             with st.container(border=True):
                 name_col, chunk_col, delete_col = st.columns([5, 2, 1])
                 with name_col:
-                    st.markdown(f"**{index}. ÃƒÂ°Ã…Â¸Ã¢â‚¬Å“Ã¢â‚¬Å¾ {document_name}**")
+                    st.markdown(f"**{index}.  {document_name}**")
                 with chunk_col:
-                    st.write(f"ÃƒÂ°Ã…Â¸Ã‚Â§Ã‚Â© {total_chunks} chunks")
+                    st.write(f" {total_chunks} chunks")
                 with delete_col:
                     if st.button(
-                        "ÃƒÂ°Ã…Â¸Ã¢â‚¬â€Ã¢â‚¬ËœÃƒÂ¯Ã‚Â¸Ã‚Â",
+                        "",
                         key=f"delete_{index}_{document_name}",
                         help=f"Delete {document_name}",
                     ):
                         st.session_state[f"confirm_delete_{index}"] = True
 
                 if st.session_state.get(f"confirm_delete_{index}", False):
-                    st.warning(f"Are you sure you want to delete {document_name}?")
+                    st.warning(f"Are you sure you want to delete {document_name}")
                     confirm_col, cancel_col = st.columns(2)
                     with confirm_col:
                         if st.button("Yes, Delete", key=f"confirm_{index}"):
@@ -986,7 +986,7 @@ elif page == "Documents":
 # ============================================================
 
 elif page == "AI Assistant":
-    st.title("ÃƒÂ°Ã…Â¸Ã¢â‚¬â„¢Ã‚Â¬ AI Knowledge Assistant")
+    st.title(" AI Knowledge Assistant")
     st.write(
         "Ask questions and explore information from your uploaded PDFs. "
         "Answers can include retrieved sources, page references and claim-level evidence checks."
@@ -1023,14 +1023,14 @@ elif page == "AI Assistant":
         total = verification.get("total_claims", 0)
 
         status_display = {
-            "supported_by_retrieved_text": "ÃƒÂ°Ã…Â¸Ã…Â¸Ã‚Â¢ Supported by retrieved text",
-            "partially_verified": "ÃƒÂ°Ã…Â¸Ã…Â¸Ã‚Â¡ Partially verified",
-            "needs_review": "ÃƒÂ°Ã…Â¸Ã¢â‚¬ÂÃ‚Â´ Needs review",
-            "not_evaluated": "ÃƒÂ¢Ã…Â¡Ã‚Âª Not evaluated",
+            "supported_by_retrieved_text": " Supported by retrieved text",
+            "partially_verified": " Partially verified",
+            "needs_review": " Needs review",
+            "not_evaluated": " Not evaluated",
         }
 
-        st.markdown("### ÃƒÂ°Ã…Â¸Ã¢â‚¬ÂºÃ‚Â¡ÃƒÂ¯Ã‚Â¸Ã‚Â Citation Verification")
-        st.info(status_display.get(status, f"ÃƒÂ¢Ã…Â¡Ã‚Âª {status.replace('_', ' ').title()}"))
+        st.markdown("###  Citation Verification")
+        st.info(status_display.get(status, f" {status.replace('_', ' ').title()}"))
 
         c1, c2, c3, c4 = st.columns(4)
         c1.metric("Grounding Score", f"{grounding_score:.1f}%")
@@ -1052,12 +1052,12 @@ elif page == "AI Assistant":
                 claim_status = str(claim_data.get("status", "insufficient_evidence"))
                 claim_score = safe_float(claim_data.get("support_score", 0))
                 icons = {
-                    "supported": "ÃƒÂ°Ã…Â¸Ã…Â¸Ã‚Â¢",
-                    "partially_supported": "ÃƒÂ°Ã…Â¸Ã…Â¸Ã‚Â¡",
-                    "insufficient_evidence": "ÃƒÂ°Ã…Â¸Ã¢â‚¬ÂÃ‚Â´",
+                    "supported": "",
+                    "partially_supported": "",
+                    "insufficient_evidence": "",
                 }
                 with st.expander(
-                    f"{icons.get(claim_status, 'ÃƒÂ¢Ã…Â¡Ã‚Âª')} Claim {index}: {claim_text[:110]}",
+                    f"{icons.get(claim_status, '')} Claim {index}: {claim_text[:110]}",
                     expanded=False,
                 ):
                     st.write(claim_text)
@@ -1075,7 +1075,7 @@ elif page == "AI Assistant":
                             matched_terms = evidence.get("matched_terms", [])
                             evidence_score = safe_float(evidence.get("support_score", 0))
                             page_label = f"Page {page_number}" if page_number is not None else "Page unavailable"
-                            st.success(f"ÃƒÂ°Ã…Â¸Ã¢â‚¬Å“Ã¢â‚¬Å¾ {doc_name} ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â {page_label}")
+                            st.success(f" {doc_name}  {page_label}")
                             if isinstance(matched_terms, list) and matched_terms:
                                 st.caption("Matched terms: " + ", ".join(map(str, matched_terms)))
                             st.caption(f"Evidence overlap: {evidence_score * 100:.2f}%")
@@ -1086,7 +1086,7 @@ elif page == "AI Assistant":
             "assessment_note",
             "Automated evidence matching is not a guarantee of factual accuracy.",
         )
-        st.caption(f"ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¹ÃƒÂ¯Ã‚Â¸Ã‚Â {note}")
+        st.caption(f" {note}")
         st.caption(
             "Verification method: "
             + str(verification.get("verification_method", "Not available"))
@@ -1100,7 +1100,7 @@ elif page == "AI Assistant":
             st.markdown(str(message.get("content", "")))
             saved_verification = message.get("citation_verification")
             if message["role"] == "assistant" and saved_verification:
-                with st.expander("ÃƒÂ°Ã…Â¸Ã¢â‚¬ÂºÃ‚Â¡ÃƒÂ¯Ã‚Â¸Ã‚Â View Citation Verification", expanded=False):
+                with st.expander(" View Citation Verification", expanded=False):
                     display_citation_verification(saved_verification)
 
     question = st.chat_input("Ask your question here...")
@@ -1129,7 +1129,7 @@ elif page == "AI Assistant":
                         raise ValueError("The backend returned an unexpected response format.")
 
                     answer = str(result.get("answer", "No answer was returned."))
-                    st.markdown("### ÃƒÂ¢Ã…â€œÃ‚Â¨ AI Answer")
+                    st.markdown("###  AI Answer")
                     st.markdown(answer)
 
                     citation_verification = result.get("citation_verification", {})
@@ -1143,33 +1143,33 @@ elif page == "AI Assistant":
 
                     source_documents = result.get("source_documents", [])
                     if isinstance(source_documents, list) and source_documents:
-                        st.markdown("### ÃƒÂ°Ã…Â¸Ã¢â‚¬Å“Ã…Â¡ Source Documents")
+                        st.markdown("###  Source Documents")
                         for document in source_documents:
-                            st.success(f"ÃƒÂ°Ã…Â¸Ã¢â‚¬Å“Ã¢â‚¬Å¾ {document}")
+                            st.success(f" {document}")
 
                     source_pages = result.get("source_pages", [])
                     if isinstance(source_pages, list) and source_pages:
-                        st.markdown("### ÃƒÂ°Ã…Â¸Ã¢â‚¬Å“Ã¢â‚¬â€œ Source Page References")
+                        st.markdown("###  Source Page References")
                         for source in source_pages:
                             if not isinstance(source, dict):
                                 continue
                             doc_name = source.get("document_name", "Unknown document")
                             page_number = source.get("page_number")
                             page_label = f"Page {page_number}" if page_number is not None else "Page unavailable"
-                            st.info(f"ÃƒÂ°Ã…Â¸Ã¢â‚¬Å“Ã¢â‚¬Å¾ {doc_name} ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â {page_label}")
+                            st.info(f" {doc_name}  {page_label}")
                     else:
                         st.caption("Page references are unavailable for the retrieved documents.")
 
                     source_chunks = result.get("source_chunks", [])
                     if isinstance(source_chunks, list) and source_chunks:
-                        with st.expander("ÃƒÂ°Ã…Â¸Ã¢â‚¬ÂÃ‚Â View Retrieved Information", expanded=False):
+                        with st.expander(" View Retrieved Information", expanded=False):
                             for index, chunk in enumerate(source_chunks, start=1):
                                 if isinstance(chunk, dict):
                                     doc_name = chunk.get("document_name", "Unknown document")
                                     chunk_text = chunk.get("text", "")
                                     page_number = chunk.get("page_number")
                                     page_label = f"Page {page_number}" if page_number is not None else "Page unavailable"
-                                    st.markdown(f"**Source {index} ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â {doc_name} | {page_label}**")
+                                    st.markdown(f"**Source {index}  {doc_name} | {page_label}**")
                                     st.write(chunk_text)
                                 else:
                                     st.markdown(f"**Source {index}**")
@@ -1192,11 +1192,11 @@ elif page == "AI Assistant":
     st.divider()
     clear_col, new_chat_col = st.columns(2)
     with clear_col:
-        if st.button("ÃƒÂ°Ã…Â¸Ã¢â‚¬â€Ã¢â‚¬ËœÃƒÂ¯Ã‚Â¸Ã‚Â Clear Chat History", use_container_width=True):
+        if st.button(" Clear Chat History", use_container_width=True):
             st.session_state.chat_history = []
             st.rerun()
     with new_chat_col:
-        if st.button("ÃƒÂ¢Ã…Â¾Ã¢â‚¬Â¢ Start New Conversation", use_container_width=True):
+        if st.button(" Start New Conversation", use_container_width=True):
             st.session_state.chat_history = []
             st.session_state.conversation_id = str(uuid.uuid4())
             st.rerun()
@@ -1207,7 +1207,7 @@ elif page == "AI Assistant":
 # ============================================================
 
 elif page == "Analytics":
-    st.title("ÃƒÂ°Ã…Â¸Ã¢â‚¬Å“Ã…Â  Platform Analytics")
+    st.title(" Platform Analytics")
     st.write("Insights into document processing and AI usage.")
 
     analytics, analytics_error = fetch_analytics()
@@ -1290,7 +1290,7 @@ elif page == "Analytics":
                 st.info("Daily question activity will appear after questions are submitted.")
 
         st.divider()
-        st.subheader("ÃƒÂ°Ã…Â¸Ã¢â‚¬Å“Ã…Â¡ Most Referenced Documents")
+        st.subheader(" Most Referenced Documents")
         popular_documents = analytics.get("popular_documents", {})
         if popular_documents:
             popular_data = pd.DataFrame(
@@ -1321,7 +1321,7 @@ elif page == "Analytics":
 # ============================================================
 
 elif page == "Settings":
-    st.title("ÃƒÂ¢Ã…Â¡Ã¢â€žÂ¢ÃƒÂ¯Ã‚Â¸Ã‚Â Platform Settings")
+    st.title(" Platform Settings")
 
     st.subheader("Account Information")
     user = st.session_state.get("user") or {}
