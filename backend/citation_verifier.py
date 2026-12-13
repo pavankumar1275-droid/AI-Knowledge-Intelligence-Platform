@@ -823,87 +823,134 @@ def verify_answer(
     source_chunks,
     mode="document"
 ):
+    general_knowledge_claims = []
 
-    claims = extract_claims(answer)
+    # -------------------------------------------------
+    # Separate document claims from AI-generated claims
+    # -------------------------------------------------
+    document_answer = answer
+
+    if mode == "ai":
+        document_lines = []
+        general_lines = []
+        current_section = None
+        found_sections = False
+
+        for line in answer.splitlines():
+            heading = re.sub(
+                r"[*#_`:\s.-]",
+                "",
+                line.lower()
+            )
+
+            if (
+                "fromtheuploadeddocument" in heading
+                or "fromuploadeddocument" in heading
+                or heading == "documentevidence"
+            ):
+                current_section = "document"
+                found_sections = True
+                continue
+
+            if (
+                "fromgeneralknowledge" in heading
+                or "additionalai knowledge".replace(" ", "") in heading
+                or heading == "generalknowledge"
+            ):
+                current_section = "general"
+                found_sections = True
+                continue
+
+            if current_section == "document":
+                document_lines.append(line)
+
+            elif current_section == "general":
+                general_lines.append(line)
+
+        if found_sections:
+            document_answer = "\n".join(document_lines)
+            general_answer = "\n".join(general_lines)
+
+            general_claims = extract_claims(general_answer)
+
+            general_knowledge_claims = [
+                {
+                    "claim": claim,
+                    "status": "ai_generated",
+                    "support_score": None,
+                    "evidence": []
+                }
+                for claim in general_claims
+            ]
+
+    # -------------------------------------------------
+    # Extract claims for document verification
+    # -------------------------------------------------
+    claims = extract_claims(document_answer)
 
     if not claims:
-
         return {
-
             "verification_status": "not_evaluated",
-
             "grounding_score": 0.0,
-
             "total_claims": 0,
-
             "supported_claims": 0,
-
             "partially_supported_claims": 0,
-
             "unsupported_claims": 0,
-
             "claims": [],
-
+            "general_knowledge_claims": general_knowledge_claims,
+            "total_ai_generated_claims": len(general_knowledge_claims),
             "verification_method": VERIFICATION_METHOD,
-
-            "assessment_note": ASSESSMENT_NOTE,
-
+            "assessment_note": (
+                ASSESSMENT_NOTE
+                + " General-knowledge claims are not evaluated "
+                "against uploaded documents and are excluded "
+                "from the grounding score."
+            ),
             "mode": mode
         }
 
+    # -------------------------------------------------
+    # Validate source chunks
+    # -------------------------------------------------
     valid_chunks = [
-
         chunk
         for chunk in source_chunks
-
         if chunk.get("text")
         and tokenize(chunk.get("text", ""))
-
     ]
 
     if not valid_chunks:
+        results = [
+            {
+                "claim": claim,
+                "status": "insufficient_evidence",
+                "support_score": 0.0,
+                "evidence": []
+            }
+            for claim in claims
+        ]
 
         return {
-
             "verification_status": "needs_review",
-
             "grounding_score": 0.0,
-
-            "total_claims": len(claims),
-
+            "total_claims": len(results),
             "supported_claims": 0,
-
             "partially_supported_claims": 0,
-
-            "unsupported_claims": len(claims),
-
-            "claims": [
-
-                {
-                    "claim": claim,
-                    "status": "insufficient_evidence",
-                    "support_score": 0.0,
-                    "evidence": []
-                }
-
-                for claim in claims
-
-            ],
-
+            "unsupported_claims": len(results),
+            "claims": results,
+            "general_knowledge_claims": general_knowledge_claims,
+            "total_ai_generated_claims": len(general_knowledge_claims),
             "verification_method": VERIFICATION_METHOD,
-
             "assessment_note": ASSESSMENT_NOTE,
-
             "mode": mode
         }
 
-    # Generate embeddings together.
+    # -------------------------------------------------
+    # Generate embeddings together
+    # -------------------------------------------------
     source_texts = [
-
         chunk.get("text", "")
-
         for chunk in valid_chunks
-
     ]
 
     all_embeddings = generate_embeddings(
@@ -911,23 +958,19 @@ def verify_answer(
     )
 
     claim_embeddings = all_embeddings[:len(claims)]
-
     source_embeddings = all_embeddings[len(claims):]
 
+    # -------------------------------------------------
+    # Verify document claims using existing RAG 2.5
+    # -------------------------------------------------
     results = []
 
     for index, claim in enumerate(claims):
-
         result = verify_claim(
-
             claim=claim,
-
             source_chunks=valid_chunks,
-
             claim_embedding=claim_embeddings[index],
-
             source_embeddings=source_embeddings
-
         )
 
         results.append(result)
@@ -948,47 +991,41 @@ def verify_answer(
     )
 
     grounding_score = sum(
-
         item["support_score"]
-
         for item in results
-
     ) / len(results)
 
     if unsupported > 0:
-
         overall_status = "needs_review"
 
     elif partially_supported > 0:
-
         overall_status = "partially_verified"
 
     else:
-
         overall_status = "supported_by_retrieved_text"
 
+    # -------------------------------------------------
+    # Final verification response
+    # -------------------------------------------------
     return {
-
         "verification_status": overall_status,
-
         "grounding_score": round(
             grounding_score * 100,
             2
         ),
-
         "total_claims": len(results),
-
         "supported_claims": supported,
-
         "partially_supported_claims": partially_supported,
-
         "unsupported_claims": unsupported,
-
         "claims": results,
-
+        "general_knowledge_claims": general_knowledge_claims,
+        "total_ai_generated_claims": len(general_knowledge_claims),
         "verification_method": VERIFICATION_METHOD,
-
-        "assessment_note": ASSESSMENT_NOTE,
-
+        "assessment_note": (
+            ASSESSMENT_NOTE
+            + " General-knowledge claims are not evaluated "
+            "against uploaded documents and are excluded "
+            "from the grounding score."
+        ),
         "mode": mode
     }

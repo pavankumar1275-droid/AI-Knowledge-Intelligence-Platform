@@ -109,6 +109,11 @@ def generate_answer(
         4. Never claim general knowledge came from the document.
         5. Provide accurate, clear and structured explanations.
         6. Use conversation history to understand follow-up questions.
+        7. Never give a standalone warning that the answer is
+           unavailable when general knowledge can answer the question.
+        8. If document information is missing, briefly mention
+           that under "From the Uploaded Document", then provide
+           the answer under "From General Knowledge".
         """
 
     else:
