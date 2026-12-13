@@ -63,19 +63,11 @@ def detect_requested_document(question, user_id):
 
     question_lower = question.lower()
 
-    available_documents = set()
-
-    for index, document_name in enumerate(store.document_names):
-
-        owner_id = store.document_user_ids[index]
-
-        if owner_id is None:
-            continue
-
-        if int(owner_id) != int(user_id):
-            continue
-
-        available_documents.add(document_name)
+    # Retrieve only documents belonging to the authenticated user.
+    available_documents = {
+        document["document_name"]
+        for document in store.list_documents(user_id)
+    }
 
     # Don't restrict retrieval for comparison questions.
     if is_comparison_question(question):
@@ -92,12 +84,9 @@ def detect_requested_document(question, user_id):
             return document_name
 
     return None
-
-
 # ============================================================
 # 4. KEYWORD SEARCH
 # ============================================================
-
 def keyword_search(
     question,
     user_id,
@@ -118,24 +107,18 @@ def keyword_search(
     if not query_terms:
         return []
 
+    chunks = store.get_chunks(
+        user_id=user_id,
+        document_name=document_name
+    )
+
     results = []
 
-    for index, text in enumerate(store.text_chunks):
+    for chunk in chunks:
 
-        owner_id = store.document_user_ids[index]
+        current_text = chunk["text"]
 
-        if owner_id is None or int(owner_id) != int(user_id):
-            continue
-
-        current_document = store.document_names[index]
-
-        if (
-            document_name is not None
-            and current_document != document_name
-        ):
-            continue
-
-        tokens = tokenize(text)
+        tokens = tokenize(current_text)
 
         if not tokens:
             continue
@@ -160,13 +143,13 @@ def keyword_search(
 
         results.append({
 
-            "text": text,
+            "text": current_text,
 
-            "document_name": current_document,
+            "document_name": chunk["document_name"],
 
             "user_id": int(user_id),
 
-            "page_number": store.page_numbers[index],
+            "page_number": chunk["page_number"],
 
             "keyword_score": score
 
@@ -178,7 +161,6 @@ def keyword_search(
     )
 
     return results[:top_k]
-
 
 # ============================================================
 # 5. SEMANTIC SEARCH
