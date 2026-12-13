@@ -1082,6 +1082,29 @@ elif page == "AI Assistant":
                     else:
                         st.warning("No sufficiently matching evidence was identified in the retrieved passages.")
 
+        # Display general knowledge claims separately
+        ai_claims = verification.get(
+            "general_knowledge_claims", []
+        )
+
+        if isinstance(ai_claims, list) and ai_claims:
+            st.markdown("#### General Knowledge Claims")
+
+            st.info(
+                "These claims were generated using general AI "
+                "knowledge. They are not evaluated against uploaded PDFs."
+            )
+
+            for index, claim_data in enumerate(ai_claims, start=1):
+                if not isinstance(claim_data, dict):
+                    continue
+
+                with st.expander(
+                    f"AI-generated Claim {index}",
+                    expanded=False,
+                ):
+                    st.write(claim_data.get("claim", "Unknown claim"))
+                    st.caption("Status: AI Generated - Not checked against documents")
         note = verification.get(
             "assessment_note",
             "Automated evidence matching is not a guarantee of factual accuracy.",
