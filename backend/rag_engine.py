@@ -673,7 +673,7 @@ def answer_question(
     )
 
     # HANDLE MISSING INFORMATION
-    if not relevant_chunks:
+    if not relevant_chunks and mode == "document":
 
         answer = (
             "No relevant information found "
