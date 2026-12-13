@@ -1,5 +1,4 @@
 import os
-
 import jwt
 
 from pwdlib import PasswordHash
@@ -8,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 
 
 # ==========================================
-# 1. LOAD ENVIRONMENT VARIABLES
+# 1. ENVIRONMENT CONFIGURATION
 # ==========================================
 
 load_dotenv()
@@ -21,7 +20,7 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
 
 # ==========================================
-# 2. PASSWORD HASHING
+# 2. PASSWORD HASHING CONFIGURATION
 # ==========================================
 
 password_hash = PasswordHash.recommended()
@@ -32,6 +31,9 @@ password_hash = PasswordHash.recommended()
 # ==========================================
 
 def hash_password(password: str) -> str:
+
+    if not password:
+        raise ValueError("Password cannot be empty.")
 
     return password_hash.hash(password)
 
@@ -45,10 +47,17 @@ def verify_password(
     hashed_password: str
 ) -> bool:
 
-    return password_hash.verify(
-        plain_password,
-        hashed_password
-    )
+    if not plain_password or not hashed_password:
+        return False
+
+    try:
+        return password_hash.verify(
+            plain_password,
+            hashed_password
+        )
+
+    except Exception:
+        return False
 
 
 # ==========================================
@@ -59,23 +68,23 @@ def create_access_token(user_id: int) -> str:
 
     if not JWT_SECRET_KEY:
         raise RuntimeError(
-            "JWT_SECRET_KEY is missing from .env file."
+            "JWT_SECRET_KEY is missing from environment variables."
         )
 
-    expire = datetime.now(timezone.utc) + timedelta(
+    now = datetime.now(timezone.utc)
+
+    expire = now + timedelta(
         minutes=ACCESS_TOKEN_EXPIRE_MINUTES
     )
 
     payload = {
         "sub": str(user_id),
-        "exp": expire,
-        "iat": datetime.now(timezone.utc)
+        "iat": now,
+        "exp": expire
     }
 
-    token = jwt.encode(
+    return jwt.encode(
         payload,
         JWT_SECRET_KEY,
         algorithm=JWT_ALGORITHM
     )
-
-    return token

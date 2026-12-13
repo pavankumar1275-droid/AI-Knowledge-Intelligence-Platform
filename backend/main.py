@@ -1,10 +1,27 @@
-
-from fastapi import FastAPI, UploadFile, File, HTTPException, Depends
-from pydantic import BaseModel
+import logging
+from contextlib import asynccontextmanager
 from typing import Literal
 
+from fastapi import (
+    FastAPI,
+    UploadFile,
+    File,
+    HTTPException,
+    Depends
+)
+from pydantic import BaseModel, Field
+
 # ============================================================
-# 1. PROJECT MODULES
+# 1. LOGGING
+# ============================================================
+
+logging.basicConfig(level=logging.INFO)
+
+logger = logging.getLogger(__name__)
+
+
+# ============================================================
+# 2. PROJECT MODULES
 # ============================================================
 
 from backend.document_processor import (
@@ -13,59 +30,101 @@ from backend.document_processor import (
 )
 
 from backend.rag_engine import answer_question
+
 from backend.conversation_memory import conversation_memory
+
 from backend.analytics_store import analytics_store
 
+
 # ============================================================
-# 2. AUTHENTICATION MODULES
+# 3. AUTHENTICATION MODULES
 # ============================================================
 
 from backend.auth.database import Base, engine
+
+# Import models so SQLAlchemy registers the User table.
 from backend.auth import models
-from backend.auth.routes import router as auth_router, get_current_user
+
+from backend.auth.routes import (
+    router as auth_router,
+    get_current_user
+)
+
 from backend.auth.models import User
 
-# ============================================================
-# 3. DATABASE INITIALIZATION
-# ============================================================
-
-Base.metadata.create_all(bind=engine)
 
 # ============================================================
-# 4. FASTAPI CONFIGURATION
+# 4. DATABASE INITIALIZATION
+# ============================================================
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    try:
+        logger.info("Initializing database tables...")
+
+        Base.metadata.create_all(bind=engine)
+
+        logger.info("Database initialization successful.")
+
+    except Exception:
+        logger.exception("Database initialization failed.")
+        raise
+
+    yield
+
+    logger.info("Application shutdown completed.")
+
+
+# ============================================================
+# 5. FASTAPI CONFIGURATION
 # ============================================================
 
 app = FastAPI(
     title="AI Knowledge Intelligence Platform",
+
     description=(
         "An AI-powered document intelligence platform "
-        "with authentication, hybrid RAG, citation verification, "
-        "conversation memory and analytics."
+        "with JWT authentication, PDF processing, hybrid RAG, "
+        "semantic search, keyword search, citation verification, "
+        "conversation memory and user-specific analytics."
     ),
-    version="2.8.0"
+
+    version="2.8.0",
+
+    lifespan=lifespan
 )
 
+
 # ============================================================
-# 5. AUTHENTICATION ROUTER
+# 6. AUTHENTICATION ROUTER
 # ============================================================
 
 app.include_router(auth_router)
 
+
 # ============================================================
-# 6. QUESTION REQUEST MODEL
+# 7. QUESTION REQUEST MODEL
 # ============================================================
 
 class QuestionRequest(BaseModel):
 
-    question: str
+    question: str = Field(
+        min_length=1,
+        max_length=10000
+    )
 
     mode: Literal["document", "ai"] = "document"
 
-    conversation_id: str = "default"
+    conversation_id: str = Field(
+        default="default",
+        min_length=1,
+        max_length=100
+    )
 
 
 # ============================================================
-# 7. HOME
+# 8. HOME
 # ============================================================
 
 @app.get("/")
@@ -73,10 +132,14 @@ def home():
 
     return {
         "message": "Welcome to AI Knowledge Intelligence Platform",
+
         "status": "Running successfully",
+
         "version": "2.8.0",
+
         "features": [
             "JWT Authentication",
+            "PostgreSQL Database",
             "PDF Document Processing",
             "Hybrid RAG Retrieval",
             "Semantic Search",
@@ -86,14 +149,14 @@ def home():
             "Page-Aware Retrieval",
             "Citation Verification",
             "Conversation Memory",
-            "Analytics",
+            "User-Specific Analytics",
             "Lazy Vector Store Initialization"
         ]
     }
 
 
 # ============================================================
-# 8. HEALTH CHECK
+# 9. HEALTH CHECK
 # ============================================================
 
 @app.get("/health")
@@ -101,20 +164,26 @@ def health_check():
 
     return {
         "status": "healthy",
+
         "service": "AI Knowledge Intelligence Platform",
+
         "version": "2.8.0"
     }
 
 
 # ============================================================
-# 9. UPLOAD PDF - USER SPECIFIC
+# 10. UPLOAD PDF - USER SPECIFIC
 # ============================================================
 
 @app.post("/upload-pdf")
 async def upload_pdf(
+
     current_user: User = Depends(get_current_user),
+
     file: UploadFile | None = File(default=None),
+
     files: list[UploadFile] | None = File(default=None)
+
 ):
 
     uploaded_files = files or ([file] if file else [])
@@ -130,48 +199,59 @@ async def upload_pdf(
 
     for uploaded_file in uploaded_files:
 
-        if (
-            not uploaded_file.filename
-            or not uploaded_file.filename.lower().endswith(".pdf")
-        ):
-
-            raise HTTPException(
-                status_code=400,
-                detail="Only PDF files are allowed."
-            )
-
-        file_content = await uploaded_file.read()
-
-        if not file_content:
-
-            raise HTTPException(
-                status_code=400,
-                detail=f"{uploaded_file.filename} is empty."
-            )
-
-        if len(file_content) > 10 * 1024 * 1024:
-
-            raise HTTPException(
-                status_code=413,
-                detail=(
-                    f"{uploaded_file.filename} "
-                    "exceeds the 10 MB limit."
-                )
-            )
-
         try:
 
+            # Validate filename.
+            if (
+                not uploaded_file.filename
+                or not uploaded_file.filename.lower().endswith(".pdf")
+            ):
+
+                raise HTTPException(
+                    status_code=400,
+                    detail="Only PDF files are allowed."
+                )
+
+            # Read uploaded file.
+            file_content = await uploaded_file.read()
+
+            # Validate empty file.
+            if not file_content:
+
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"{uploaded_file.filename} is empty."
+                )
+
+            # Maximum file size: 10 MB.
+            if len(file_content) > 10 * 1024 * 1024:
+
+                raise HTTPException(
+                    status_code=413,
+                    detail=(
+                        f"{uploaded_file.filename} "
+                        "exceeds the 10 MB limit."
+                    )
+                )
+
+            # Process PDF for the logged-in user.
             result = process_pdf(
                 file_content=file_content,
+
                 document_name=uploaded_file.filename,
+
                 user_id=current_user.id
             )
 
-            if result.get("chunks_created", 0) > 0:
+            # Record upload in user-specific analytics.
+            chunks_created = result.get("chunks_created", 0)
+
+            if chunks_created > 0:
 
                 analytics_store.record_upload(
                     uploaded_file.filename,
-                    result["chunks_created"]
+                    chunks_created,
+                    user_id=current_user.id
                 )
 
             results.append({
@@ -179,11 +259,24 @@ async def upload_pdf(
                 **result
             })
 
-        except Exception as error:
+            logger.info(
+                "PDF processed successfully for user_id=%s",
+                current_user.id
+            )
+
+        except HTTPException:
+            raise
+
+        except Exception:
+
+            logger.exception(
+                "PDF processing failed for user_id=%s",
+                current_user.id
+            )
 
             raise HTTPException(
-                status_code=400,
-                detail=f"PDF processing failed: {str(error)}"
+                status_code=500,
+                detail="PDF processing failed. Please try again."
             )
 
         finally:
@@ -191,21 +284,28 @@ async def upload_pdf(
             await uploaded_file.close()
 
     return {
+
         "message": "PDF upload processing completed.",
+
         "uploaded_by": current_user.email,
+
         "user_id": current_user.id,
+
         "documents_processed": len(results),
+
         "results": results
     }
 
 
 # ============================================================
-# 10. GET DOCUMENTS - USER SPECIFIC
+# 11. GET DOCUMENTS - USER SPECIFIC
 # ============================================================
 
 @app.get("/documents")
 def get_documents(
+
     current_user: User = Depends(get_current_user)
+
 ):
 
     try:
@@ -217,27 +317,38 @@ def get_documents(
         )
 
         return {
+
             "user_id": current_user.id,
+
             "total_documents": len(documents),
+
             "documents": documents
         }
 
-    except Exception as error:
+    except Exception:
+
+        logger.exception(
+            "Document retrieval failed for user_id=%s",
+            current_user.id
+        )
 
         raise HTTPException(
             status_code=500,
-            detail=f"Unable to retrieve documents: {str(error)}"
+            detail="Unable to retrieve documents."
         )
 
 
 # ============================================================
-# 11. DELETE DOCUMENT - USER SPECIFIC
+# 12. DELETE DOCUMENT - USER SPECIFIC
 # ============================================================
 
 @app.delete("/documents/{document_name}")
 def delete_document(
+
     document_name: str,
+
     current_user: User = Depends(get_current_user)
+
 ):
 
     try:
@@ -249,36 +360,48 @@ def delete_document(
             user_id=current_user.id
         )
 
-        if not result["success"]:
+        if not result.get("success"):
 
             raise HTTPException(
                 status_code=404,
                 detail="Document not found in your account."
             )
 
-        analytics_store.record_deletion(document_name)
+        # Record deletion for this user.
+        analytics_store.record_deletion(
+            document_name,
+            user_id=current_user.id
+        )
 
         return result
 
     except HTTPException:
         raise
 
-    except Exception as error:
+    except Exception:
+
+        logger.exception(
+            "Document deletion failed for user_id=%s",
+            current_user.id
+        )
 
         raise HTTPException(
             status_code=500,
-            detail=f"Document deletion failed: {str(error)}"
+            detail="Document deletion failed."
         )
 
 
 # ============================================================
-# 12. ASK QUESTION - USER SPECIFIC
+# 13. ASK QUESTION - USER SPECIFIC
 # ============================================================
 
 @app.post("/ask")
 def ask_question(
+
     request: QuestionRequest,
+
     current_user: User = Depends(get_current_user)
+
 ):
 
     if not request.question.strip():
@@ -290,56 +413,91 @@ def ask_question(
 
     try:
 
+        # Create a user-specific conversation ID.
         user_conversation_id = (
             f"user-{current_user.id}:{request.conversation_id}"
         )
 
+        # Retrieve conversation history.
         history = conversation_memory.get_history(
             user_conversation_id
         )
 
+        # Generate answer using RAG engine.
         result = answer_question(
+
             question=request.question,
+
             user_id=current_user.id,
+
             mode=request.mode,
+
             conversation_history=history
+
         )
 
+        # Record question in user-specific analytics.
         analytics_store.record_question(
+
             request.mode,
-            result.get("source_documents", [])
+
+            result.get("source_documents", []),
+
+            user_id=current_user.id
+
         )
 
+        # Save user message.
         conversation_memory.add_message(
+
             user_conversation_id,
+
             "user",
+
             request.question
+
         )
 
+        # Save assistant response.
         conversation_memory.add_message(
+
             user_conversation_id,
+
             "assistant",
+
             result["answer"]
+
         )
 
         return result
 
-    except Exception as error:
+    except HTTPException:
+        raise
+
+    except Exception:
+
+        logger.exception(
+            "Question processing failed for user_id=%s",
+            current_user.id
+        )
 
         raise HTTPException(
             status_code=500,
-            detail=f"Question processing failed: {str(error)}"
+            detail="Question processing failed. Please try again."
         )
 
 
 # ============================================================
-# 13. GET CONVERSATION - USER SPECIFIC
+# 14. GET CONVERSATION - USER SPECIFIC
 # ============================================================
 
 @app.get("/conversations/{conversation_id}")
 def get_conversation(
+
     conversation_id: str,
+
     current_user: User = Depends(get_current_user)
+
 ):
 
     user_conversation_id = (
@@ -351,20 +509,27 @@ def get_conversation(
     )
 
     return {
+
         "conversation_id": conversation_id,
+
         "total_messages": len(history),
+
         "history": history
+
     }
 
 
 # ============================================================
-# 14. CLEAR CONVERSATION - USER SPECIFIC
+# 15. CLEAR CONVERSATION - USER SPECIFIC
 # ============================================================
 
 @app.delete("/conversations/{conversation_id}")
 def clear_conversation(
+
     conversation_id: str,
+
     current_user: User = Depends(get_current_user)
+
 ):
 
     user_conversation_id = (
@@ -377,21 +542,31 @@ def clear_conversation(
 
 
 # ============================================================
-# 15. ANALYTICS - AUTHENTICATED
+# 16. ANALYTICS - USER SPECIFIC
 # ============================================================
 
 @app.get("/analytics")
 def get_analytics(
+
     current_user: User = Depends(get_current_user)
+
 ):
 
     try:
 
-        return analytics_store.get_analytics()
+        # Return analytics belonging only to this user.
+        return analytics_store.get_analytics(
+            user_id=current_user.id
+        )
 
-    except Exception as error:
+    except Exception:
+
+        logger.exception(
+            "Analytics retrieval failed for user_id=%s",
+            current_user.id
+        )
 
         raise HTTPException(
             status_code=500,
-            detail=f"Unable to retrieve analytics: {str(error)}"
+            detail="Unable to retrieve analytics."
         )
