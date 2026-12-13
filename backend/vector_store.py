@@ -2,6 +2,7 @@ import faiss
 import numpy as np
 import json
 import os
+import tempfile
 
 
 class VectorStore:
@@ -10,15 +11,37 @@ class VectorStore:
 
         self.dimension = dimension
 
-        self.storage_path = "data/vector_store"
+        # =====================================
+        # STORAGE CONFIGURATION
+        # =====================================
+
+        if os.getenv("VECTOR_STORE_PATH"):
+            self.storage_path = os.getenv("VECTOR_STORE_PATH")
+
+        elif os.getenv("VERCEL") == "1":
+            self.storage_path = "/tmp/ai_knowledge_platform/vector_store"
+
+        else:
+            project_dir = os.path.dirname(
+                os.path.dirname(os.path.abspath(__file__))
+            )
+
+            self.storage_path = os.path.join(
+                project_dir,
+                "data",
+                "vector_store"
+            )
+
         os.makedirs(self.storage_path, exist_ok=True)
 
         self.index_path = os.path.join(
-            self.storage_path, "faiss_index.bin"
+            self.storage_path,
+            "faiss_index.bin"
         )
 
         self.chunks_path = os.path.join(
-            self.storage_path, "text_chunks.json"
+            self.storage_path,
+            "text_chunks.json"
         )
 
         self.index = faiss.IndexFlatL2(dimension)
@@ -59,6 +82,9 @@ class VectorStore:
 
         if user_id is None:
             raise ValueError("A valid user_id is required.")
+
+        if not text_chunks:
+            raise ValueError("No text chunks provided.")
 
         if page_numbers is None:
             page_numbers = [None] * len(text_chunks)
@@ -104,7 +130,10 @@ class VectorStore:
             user_id=user_id
         )
 
-        return [item["text"] for item in results]
+        return [
+            item["text"]
+            for item in results
+        ]
 
     # =====================================
     # SEARCH WITH METADATA
@@ -120,10 +149,7 @@ class VectorStore:
         if user_id is None:
             raise ValueError("Authentication required for search.")
 
-        if top_k <= 0:
-            return []
-
-        if self.index.ntotal == 0:
+        if top_k <= 0 or self.index.ntotal == 0:
             return []
 
         query_embedding = np.asarray(
@@ -271,6 +297,7 @@ class VectorStore:
                 remaining_vectors,
                 dtype=np.float32
             )
+
             new_index.add(vectors)
 
         self.index = new_index
@@ -299,12 +326,11 @@ class VectorStore:
             == len(self.page_numbers)
             == self.index.ntotal
         ):
-            raise ValueError("Vector database metadata is inconsistent.")
+            raise ValueError(
+                "Vector database metadata is inconsistent."
+            )
 
-        faiss.write_index(
-            self.index,
-            self.index_path
-        )
+        os.makedirs(self.storage_path, exist_ok=True)
 
         records = []
 
@@ -322,18 +348,44 @@ class VectorStore:
                 "page_number": page_number
             })
 
-        with open(
-            self.chunks_path,
-            "w",
-            encoding="utf-8"
-        ) as file:
+        # Write temporary files before replacing saved files.
+        temp_index = tempfile.NamedTemporaryFile(
+            dir=self.storage_path,
+            suffix=".bin",
+            delete=False
+        )
 
-            json.dump(
-                records,
-                file,
-                ensure_ascii=False,
-                indent=4
+        temp_chunks = tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=self.storage_path,
+            suffix=".json",
+            delete=False
+        )
+
+        try:
+            temp_index.close()
+
+            faiss.write_index(
+                self.index,
+                temp_index.name
             )
+
+            with temp_chunks:
+                json.dump(
+                    records,
+                    temp_chunks,
+                    ensure_ascii=False,
+                    indent=4
+                )
+
+            os.replace(temp_index.name, self.index_path)
+            os.replace(temp_chunks.name, self.chunks_path)
+
+        finally:
+            for path in (temp_index.name, temp_chunks.name):
+                if os.path.exists(path):
+                    os.remove(path)
 
         print("Vector database saved successfully.")
 
@@ -391,17 +443,23 @@ class VectorStore:
                 owner_id = record.get("user_id")
 
                 user_ids.append(
-                    int(owner_id) if owner_id is not None else None
+                    int(owner_id)
+                    if owner_id is not None
+                    else None
                 )
 
                 page = record.get("page_number")
 
                 pages.append(
-                    int(page) if page is not None else None
+                    int(page)
+                    if page is not None
+                    else None
                 )
 
             else:
-                raise ValueError("Unsupported database record format.")
+                raise ValueError(
+                    "Unsupported database record format."
+                )
 
         if (
             loaded_index.ntotal != len(chunks)
